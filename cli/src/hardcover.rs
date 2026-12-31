@@ -76,9 +76,11 @@ pub fn handle_response(context: &mut AppContext, res: Response<Body>) -> Result<
 
   let body = res.into_body().read_to_string()?;
 
-  log::debug!("{body}");
-
   let json = serde_json::from_str::<Value>(&body).with_context(|| format!("Failed to parse JSON<br>>{body}"))?;
+
+  let mut logged = json.clone();
+  redact(&mut logged);
+  log::debug!("{logged}");
 
   let mut errors = Vec::<String>::new();
   collect_errors(&json, &mut errors);
@@ -95,6 +97,18 @@ pub fn handle_response(context: &mut AppContext, res: Response<Body>) -> Result<
   }
 
   Ok(json)
+}
+
+fn redact(value: &mut Value) {
+  const SENSITIVE_KEYS: &[&str] = &["access_token", "refresh_token", "id_token"];
+
+  if let Value::Object(map) = value {
+    for key in SENSITIVE_KEYS {
+      if let Some(val) = map.get_mut(*key) {
+        *val = Value::String("[redacted]".into());
+      }
+    }
+  }
 }
 
 fn collect_errors(value: &serde_json::Value, errors: &mut Vec<String>) {
