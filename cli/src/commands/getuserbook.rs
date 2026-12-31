@@ -50,8 +50,13 @@ pub fn run(context: &mut AppContext, args: &GetUserBook) -> Result<()> {
   let (linked_id, isbn) = normalize_identifiers(context, args.linked_id, args.content_id.as_deref())?;
   let book = get_book(context, isbn, linked_id)?;
 
-  if let Some(user_book) = book.user_book {
-    send_msg!(&Messages::UserBook(UserBook {
+  send_user_book(book.user_book)
+}
+
+// books not in the user's library are sent as an empty user book
+pub fn send_user_book(user_book: Option<get_edition::GetEditionBooksUserBooks>) -> Result<()> {
+  let msg = match user_book {
+    Some(user_book) => UserBook {
       user_book_id: user_book.id,
       status_id: user_book.status_id,
       rating: user_book.rating,
@@ -59,10 +64,11 @@ pub fn run(context: &mut AppContext, args: &GetUserBook) -> Result<()> {
       review_raw: user_book.review_raw,
       reviewed_at: user_book.reviewed_at,
       sponsored_review: user_book.sponsored_review,
-    }))?;
-  }
+    },
+    None => UserBook::default(),
+  };
 
-  Ok(())
+  send_msg!(&Messages::UserBook(msg))
 }
 
 pub struct Book {

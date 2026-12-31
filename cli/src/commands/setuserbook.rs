@@ -3,7 +3,7 @@ use graphql_client::GraphQLQuery;
 use jiff::Zoned;
 
 use crate::appcontext::AppContext;
-use crate::commands::getuserbook::{Book, get_book};
+use crate::commands::getuserbook::{Book, get_book, send_user_book};
 use crate::config::VERSION;
 use crate::utils::{GraphQLQueryExt, normalize_identifiers};
 
@@ -68,7 +68,8 @@ pub fn run(context: &mut AppContext, args: SetUserBook) -> Result<()> {
   log::info!("{VERSION} {args:?}");
 
   let (linked_id, isbn) = normalize_identifiers(context, args.linked_id, args.content_id.as_deref())?;
-  let book = get_book(context, isbn, linked_id)?;
+  let book = get_book(context, isbn.clone(), linked_id)?;
+  let status_changed = args.status.is_some();
 
   update_or_insert_user_book(
     context,
@@ -106,6 +107,11 @@ pub fn run(context: &mut AppContext, args: SetUserBook) -> Result<()> {
       ..update_user_book::UserBookUpdateInput::default()
     },
   )?;
+
+  // send updated status back to the status menu
+  if status_changed {
+    send_user_book(get_book(context, isbn, linked_id)?.user_book)?;
+  }
 
   Ok(())
 }

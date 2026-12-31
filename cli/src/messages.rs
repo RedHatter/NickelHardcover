@@ -20,7 +20,7 @@ pub struct User {
   pub account_privacy_setting: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 pub struct UserBook {
   pub user_book_id: i64,
   pub status_id: i64,
